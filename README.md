@@ -8,7 +8,6 @@ A free, open-source screenshot tool for the Mac menu bar.
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
 ![Status](https://img.shields.io/badge/status-v0.1%20macOS%20%2B%20Windows-black)
-![Pro](https://img.shields.io/badge/Pro-coming%20soon-FF9F0A)
 
 [Releases](https://github.com/Smithey/shotsmith/releases) · [Website](https://shotsmith.app) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
@@ -46,27 +45,11 @@ The Windows build is not Authenticode signed yet, so Windows SmartScreen may war
 
 ## Not in this version
 
-These stay out of the free app:
+These are not built yet:
 
 - Face detection and automatic redaction
 - Translate, contrast checking, and style-kit watermarks
-- HEIC export. The format is listed, and this build rejects it on Mac and Windows.
-- Account, checkout, and share links
-
-## Shotsmith Pro
-
-Pro is **not for sale**. There is no account, no trial, and no checkout.
-
-It will be optional, and it will live in a separate private repository. Official builds can include it later. A build you make from this repository is the free app only.
-
-What Pro is for, once it exists:
-
-- Share links you can expire or password-protect
-- A step-by-step guide recorder
-- Redaction that finds faces and secrets for you
-- Snapping to elements on screen, visual diff, and search across your captures
-- Translate, alt text, and shared style kits
-- Teams: shared kits and one invoice
+- HEIC export
 
 ## Shortcuts
 
@@ -152,4 +135,4 @@ I have never written a line of code in Rust in my life. I hear it is fast. I don
 
 ## Licence
 
-The app in this repository is [MIT](LICENSE). Shotsmith Pro is not in this repository. “Shotsmith” and the anvil logo are trademarks of their owner.
+The app in this repository is [MIT](LICENSE). “Shotsmith” and the anvil logo are trademarks of their owner.

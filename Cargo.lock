@@ -4242,7 +4242,6 @@ dependencies = [
  "serde_json",
  "shotsmith-capture",
  "shotsmith-core",
- "shotsmith-extensions",
  "shotsmith-history",
  "shotsmith-ocr",
  "shotsmith-output",
@@ -4291,13 +4290,6 @@ dependencies = [
  "serde_json",
  "ts-rs",
  "uuid",
-]
-
-[[package]]
-name = "shotsmith-extensions"
-version = "0.1.0"
-dependencies = [
- "shotsmith-core",
 ]
 
 [[package]]

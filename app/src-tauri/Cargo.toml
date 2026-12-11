@@ -27,7 +27,6 @@ shotsmith-capture = { workspace = true }
 shotsmith-platform = { workspace = true }
 shotsmith-history = { workspace = true }
 shotsmith-output = { workspace = true }
-shotsmith-extensions = { workspace = true }
 shotsmith-ocr = { workspace = true }
 image = { workspace = true }
 chrono = { workspace = true }

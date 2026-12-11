@@ -12,10 +12,4 @@ The `shotsmith` command, `shotsmith://` links, and Apple Shortcuts on Mac are in
 
 ## Next
 
-Nothing queued ahead of Pro. HEIC export stays off until both platforms can encode it.
-
-## Pro
-
-Not for sale. No account and no trial yet.
-
-When it exists, it stays in the private repository and is only added to official builds. Planned pieces: share links, a step-guide recorder, automatic redaction, element snapping, visual diff, search, translate, alt text, style kits, and teams.
+HEIC export, once both platforms can encode it.
