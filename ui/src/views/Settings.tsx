@@ -74,7 +74,7 @@ function NavIcon({ name }: { name: string }) {
   );
 }
 
-const FORMATS: ImageFormat[] = ["png", "jpeg", "heic", "webp", "tiff", "pdf"];
+const FORMATS: ImageFormat[] = ["png", "jpeg", "webp", "tiff", "pdf"];
 const FORMAT_LABEL: Record<ImageFormat, string> = { png: "PNG", jpeg: "JPEG", heic: "HEIC", webp: "WebP", tiff: "TIFF", pdf: "PDF" };
 const TOKENS = ["{app}", "{window}", "{yyyy}", "{MM}", "{dd}", "{HH}", "{mm}", "{ss}", "{w}", "{h}", "{n}"];
 
@@ -304,10 +304,10 @@ function Presets({ settings, presets, preset, preview, saveSettings, savePreset,
           <Row label="Name">
             <input id="p-name" className="set-input" value={preset.name} onChange={(event) => savePreset({ ...preset, name: event.target.value })} />
           </Row>
-          <Row label="Format" info="PNG is lossless. JPEG and WebP are smaller. HEIC is listed, but this build cannot save it yet.">
+          <Row label="Format" info="PNG is lossless. JPEG and WebP are smaller.">
             <Segment value={preset.format} options={FORMATS.map((format) => [format, FORMAT_LABEL[format]])} set={(format) => savePreset({ ...preset, format })} />
           </Row>
-          {(preset.format === "jpeg" || preset.format === "webp" || preset.format === "heic") && (
+          {(preset.format === "jpeg" || preset.format === "webp") && (
             <Row label={`Quality ${Math.round(preset.quality * 100)}`}>
               <input type="range" min={0.1} max={1} step={0.05} value={preset.quality} onChange={(event) => savePreset({ ...preset, quality: Number(event.target.value) })} />
             </Row>
@@ -562,7 +562,7 @@ function Segment<T extends string>({ value, options, set }: { value: T; options:
 }
 
 function subtitle(item: Preset): string {
-  const lossy = item.format === "jpeg" || item.format === "webp" || item.format === "heic";
+  const lossy = item.format === "jpeg" || item.format === "webp";
   const parts = [FORMAT_LABEL[item.format] + (lossy ? ` ${Math.round(item.quality * 100)}` : "")];
   if (!item.folder) parts.push("no file");
   else parts.push(item.scale === "points" ? "@1x" : "@2x");

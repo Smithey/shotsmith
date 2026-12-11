@@ -1620,7 +1620,6 @@ fn store_and_route(
     let flat = shotsmith_render::render(&image, &document, &[]);
     let app_name = shown_name(&source_app);
     let window_name = shown_name(&window_title);
-    let _ = shotsmith_extensions::install_builtin();
     if mode == "text" {
         crate::features::deliver_text(app, state, &id, &image, &original_path)?;
         crate::rebuild_tray(app).map_err(err_string)?;
@@ -1990,9 +1989,8 @@ fn with_annotations(record: &CaptureRecord, image: &RgbaImage) -> RgbaImage {
 
 pub(crate) fn flattened(session: &mut EditorSession) -> Result<RgbaImage, String> {
     let image = ensure_image(session)?;
-    let mut document = session.stack.current().clone();
-    shotsmith_extensions::install_builtin().before_export(&mut document);
-    Ok(shotsmith_render::render(&image, &document, &[]))
+    let document = session.stack.current();
+    Ok(shotsmith_render::render(&image, document, &[]))
 }
 
 pub(crate) fn publish_edits(
@@ -2010,9 +2008,7 @@ pub(crate) fn publish_edits(
         (session.stack.current().clone(), image)
     };
     persist_document(state, id, &document)?;
-    let mut flat = document;
-    shotsmith_extensions::install_builtin().before_export(&mut flat);
-    let rendered = shotsmith_render::render(&image, &flat, &[]);
+    let rendered = shotsmith_render::render(&image, &document, &[]);
     let png = shotsmith_output::encode_png_fast(&rendered).map_err(err_string)?;
     write_atomic(&preview_file(image_path), &png).map_err(err_string)?;
     let _ = app.emit("history-changed", ());
