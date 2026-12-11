@@ -1,5 +1,4 @@
 /target/
-/shotsmith-pro/
 node_modules/
 dist/
 .DS_Store
