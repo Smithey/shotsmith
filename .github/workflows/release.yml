@@ -1,6 +1,7 @@
-# Pushing to main builds macOS and Windows installers and attaches them to GitHub Releases.
-# Publishing waits until the release environment is approved.
-# Every release also gets SHA256SUMS and a GitHub build attestation.
+# Pushing to main builds macOS and Windows installers and publishes them as a GitHub release
+# tagged with the version in app/src-tauri/tauri.conf.json. If that tag already exists, nothing is published.
+# Every release also gets SHA256SUMS, generated release notes and a GitHub build attestation.
+# Run it by hand with "publish" off to build the installers without releasing them.
 
 name: Release
 
@@ -8,30 +9,62 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release (leave off to only build the installers)
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
-  approve:
+  version:
     runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+      publish: ${{ steps.check.outputs.publish }}
     steps:
-      - run: echo "Publishing is approved."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event_name == 'push' || inputs.publish }}
+        run: |
+          version=$(jq -r .version app/src-tauri/tauri.conf.json)
+          for file in package.json app/package.json ui/package.json; do
+            if [ "$(jq -r .version "$file")" != "$version" ]; then
+              echo "::error file=$file::version does not match tauri.conf.json ($version)"
+              exit 1
+            fi
+          done
+          exists=false
+          if gh release view "v$version" > /dev/null 2>&1; then
+            exists=true
+            echo "v$version is already released, so nothing will be published."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$RELEASE" = true ] && [ "$exists" = true ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "publish=$RELEASE" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
-    needs: approve
+    needs: version
+    if: needs.version.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-          - os: windows-latest
+        os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -44,72 +77,50 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      - name: Choose the bundle args
-        id: bundle
+      # An empty APPLE_CERTIFICATE makes the bundler try to import it, so these are only set when configured.
+      - name: Configure macOS signing
+        if: runner.os == 'macOS'
         shell: bash
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            echo "args=--target x86_64-pc-windows-msvc" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ -n "$APPLE_SIGNING_IDENTITY" ]; then
-            python3 - <<'PY'
-          import json, os
-          json.dump({
-              "bundle": {
-                  "macOS": {
-                      "signingIdentity": os.environ["APPLE_SIGNING_IDENTITY"],
-                      "hardenedRuntime": True,
-                  }
-              }
-          }, open("release-config.json", "w"))
-          PY
-            echo "args=--target aarch64-apple-darwin --config release-config.json" >> "$GITHUB_OUTPUT"
-          else
-            echo "args=--target aarch64-apple-darwin" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        with:
-          projectPath: app
-          tagName: v__VERSION__-build.${{ github.run_number }}
-          releaseName: Shotsmith v__VERSION__
-          releaseBody: Installers for macOS and Windows. SHA256SUMS is added when both builds finish.
-          releaseDraft: false
-          prerelease: false
-          args: ${{ steps.bundle.outputs.args }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "Disk image left ad-hoc signed."
+            exit 0
+          fi
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            echo "$name=${!name}" >> "$GITHUB_ENV"
+          done
+          jq -n --arg id "$APPLE_SIGNING_IDENTITY" \
+            '{bundle: {macOS: {signingIdentity: $id, hardenedRuntime: true}}}' > release-config.json
+          echo "TAURI_ARGS=--config $PWD/release-config.json" >> "$GITHUB_ENV"
 
-      - name: Sign the Windows installer
+      - name: Build installers
+        shell: bash
+        run: pnpm --dir app tauri build $TAURI_ARGS
+
+      - name: Sign the Windows installers
         if: runner.os == 'Windows'
         shell: bash
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$WINDOWS_CERTIFICATE" ]; then
-            echo "Installer left unsigned."
+            echo "Installers left unsigned."
             exit 0
           fi
           echo "$WINDOWS_CERTIFICATE" | base64 -d > cert.pfx
           signtool=$(find "/c/Program Files (x86)/Windows Kits/10/bin" -path '*/x64/signtool.exe' | sort | tail -n 1)
           test -n "$signtool"
-          version=$(jq -r .version app/src-tauri/tauri.conf.json)
-          tag="v${version}-build.${{ github.run_number }}"
           find target/release/bundle -type f \( -name '*.exe' -o -name '*.msi' \) -print0 |
             while IFS= read -r -d '' file; do
               "$signtool" sign /f cert.pfx /p "$WINDOWS_CERTIFICATE_PASSWORD" /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "$file"
-              gh release upload "$tag" "$file" --clobber
             done
           rm -f cert.pfx
 
@@ -118,32 +129,37 @@ jobs:
         run: |
           mkdir -p release-installers
           find target/release/bundle -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.msi' \) -exec cp {} release-installers/ \;
-          find release-installers -type f -print
-          test -n "$(find release-installers -type f -print -quit)"
+          ls release-installers
+          test -n "$(ls release-installers)"
 
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: release-installers/*
 
-  checksums:
-    needs: build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: installers-${{ runner.os }}
+          path: release-installers/*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Publish SHA256SUMS
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: installers-*
+          path: dist
+          merge-multiple: true
+      - name: Create the release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          version=$(jq -r .version app/src-tauri/tauri.conf.json)
-          tag="v${version}-build.${{ github.run_number }}"
-          rm -rf dist
-          mkdir dist
-          gh release download "$tag" --dir dist --clobber
-          rm -f dist/SHA256SUMS
           (cd dist && sha256sum -- *) > SHA256SUMS
-          gh release upload "$tag" SHA256SUMS --clobber
           {
             echo "macOS 14 or newer, Apple silicon."
             echo "Windows 11, 64-bit. SmartScreen may warn if the installer is unsigned."
@@ -157,8 +173,10 @@ jobs:
             echo "On a Mac, from the folder with these files: shasum -a 256 -c SHA256SUMS"
             echo "On Windows, compare Get-FileHash output with the hash above."
             echo
-            echo "GitHub build attestation: gh attestation verify FILE --repo Smithey/shotsmith"
+            echo "GitHub build attestation: gh attestation verify FILE --repo $GITHUB_REPOSITORY"
             echo
             echo "Use the disk image from this release on other Macs. A build made on your own Mac opens on that Mac only."
           } > release-notes.md
-          gh release edit "$tag" --notes-file release-notes.md
+          gh release create "$TAG" dist/* SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Shotsmith $TAG" --notes-file release-notes.md --generate-notes

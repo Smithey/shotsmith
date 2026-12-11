@@ -24,3 +24,15 @@ Shotsmith Pro (accounts, billing, share links, and the other paid features) live
 cargo test --workspace
 pnpm typecheck
 ```
+
+## Releasing
+
+Merging to `main` publishes a release when the version has not been released yet. The version comes from `app/src-tauri/tauri.conf.json`, and the release is tagged `v<version>`. If that tag already exists, the release workflow skips publishing.
+
+To cut a release, open a pull request that sets the same new version in:
+
+- `app/src-tauri/tauri.conf.json`
+- `package.json`, `app/package.json` and `ui/package.json`
+- `version` under `[workspace.package]` in `Cargo.toml`, then `cargo check` to update `Cargo.lock`
+
+The workflow fails if the `package.json` versions differ from `tauri.conf.json`. After the merge it builds the macOS disk image and the Windows installers, then publishes them with `SHA256SUMS`, generated release notes and a build attestation. To test the build without releasing, run the Release workflow by hand with "Publish a release" off.
