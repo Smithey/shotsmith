@@ -87,7 +87,7 @@ You need Rust (stable), Node.js 20 or newer, pnpm, and the [Tauri 2 prerequisite
 
 A push to `main` builds an Apple silicon disk image and a 64-bit Windows installer, then attaches both to a GitHub Release. Check the checksum below before you install. Windows SmartScreen can warn on an unsigned installer.
 
-`cargo build -p shotsmith-cli` builds the `shotsmith` command. `packaging/bin/shotsmith` runs it. Homebrew and winget manifests are in `packaging/`.
+`cargo build -p shotsmith-cli` builds the `shotsmith` command. `packaging/bin/shotsmith` runs it. The Homebrew cask is in `packaging/`.
 
 ## Check a download
 
