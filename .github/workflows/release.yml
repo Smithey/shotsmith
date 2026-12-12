@@ -193,6 +193,7 @@ jobs:
         uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
         with:
           identifier: Smithey.Shotsmith
+          fork-user: NeroBotCoder
           release-tag: v${{ needs.version.outputs.version }}
           installers-regex: 'x64-setup\.exe$'
           token: ${{ env.WINGET_TOKEN }}

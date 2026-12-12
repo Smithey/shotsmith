@@ -37,6 +37,6 @@ The workflow fails if the `package.json` versions differ from `tauri.conf.json`.
 
 After a release is published, the `winget` job opens a pull request against [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with the new version of `Smithey.Shotsmith`, using the `x64-setup.exe` installer. The job does nothing until a `WINGET_TOKEN` repository secret exists.
 
-The secret is a GitHub personal access token with the `public_repo` scope (classic), or a fine-grained token with write access to the fork below. It belongs to the account that owns a fork of `microsoft/winget-pkgs`; by default that is the owner of this repository, so the fork is `Smithey/winget-pkgs`.
+The secret is a GitHub personal access token with the `public_repo` scope (classic), or a fine-grained token with write access to the fork. The job submits from the `NeroBotCoder/winget-pkgs` fork of `microsoft/winget-pkgs`, so the token belongs to the `NeroBotCoder` account.
 
 The package has to exist in winget-pkgs before the job can update it, so the first version is submitted by hand, for example with `wingetcreate new`. Releases after that are submitted automatically. Each pull request still goes through Microsoft's validation and review before it appears in `winget`.
