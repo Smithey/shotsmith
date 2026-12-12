@@ -180,3 +180,19 @@ jobs:
           gh release create "$TAG" dist/* SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Shotsmith $TAG" --notes-file release-notes.md --generate-notes
+
+  winget:
+    needs: [version, publish]
+    runs-on: windows-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      # Skipped until the WINGET_TOKEN secret exists. See "Publishing to winget" in CONTRIBUTING.md.
+      - name: Submit to winget
+        if: env.WINGET_TOKEN != ''
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: Smithey.Shotsmith
+          release-tag: v${{ needs.version.outputs.version }}
+          installers-regex: 'x64-setup\.exe$'
+          token: ${{ env.WINGET_TOKEN }}

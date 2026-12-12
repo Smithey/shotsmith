@@ -32,3 +32,11 @@ To cut a release, open a pull request that sets the same new version in:
 - `version` under `[workspace.package]` in `Cargo.toml`, then `cargo check` to update `Cargo.lock`
 
 The workflow fails if the `package.json` versions differ from `tauri.conf.json`. After the merge it builds the macOS disk image and the Windows installers, then publishes them with `SHA256SUMS`, generated release notes and a build attestation. To test the build without releasing, run the Release workflow by hand with "Publish a release" off.
+
+### Publishing to winget
+
+After a release is published, the `winget` job opens a pull request against [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with the new version of `Smithey.Shotsmith`, using the `x64-setup.exe` installer. The job does nothing until a `WINGET_TOKEN` repository secret exists.
+
+The secret is a GitHub personal access token with the `public_repo` scope (classic), or a fine-grained token with write access to the fork below. It belongs to the account that owns a fork of `microsoft/winget-pkgs`; by default that is the owner of this repository, so the fork is `Smithey/winget-pkgs`.
+
+The package has to exist in winget-pkgs before the job can update it, so the first version is submitted by hand, for example with `wingetcreate new`. Releases after that are submitted automatically. Each pull request still goes through Microsoft's validation and review before it appears in `winget`.
