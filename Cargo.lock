@@ -4226,7 +4226,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "shotsmith"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -4262,7 +4262,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-capture"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "shotsmith-platform",
@@ -4270,7 +4270,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirs 5.0.1",
  "image",
@@ -4283,7 +4283,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "serde",
@@ -4294,7 +4294,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-history"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rusqlite",
  "serde",
@@ -4303,7 +4303,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-ocr"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "objc2",
@@ -4318,7 +4318,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-output"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "serde_json",
@@ -4330,7 +4330,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "block2",
  "device_query",
@@ -4346,7 +4346,7 @@ dependencies = [
 
 [[package]]
 name = "shotsmith-render"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",
