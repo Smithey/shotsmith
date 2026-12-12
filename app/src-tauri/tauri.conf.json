@@ -25,6 +25,7 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
+    "publisher": "Smithey",
     "shortDescription": "Screenshot and annotation tool",
     "macOS": {
       "minimumSystemVersion": "14.0",
